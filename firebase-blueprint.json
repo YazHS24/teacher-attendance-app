@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "AcademicYear": {
+      "title": "Academic Year",
+      "description": "Configuration for a school's academic or calendar attendance year, working days, and annual leave quotas.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who owns this school register.",
+          "maxLength": 128
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Name of the school or institution.",
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label for the year, such as 2026-27 or 2026.",
+          "maxLength": 40
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Inclusive start date in YYYY-MM-DD format.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Inclusive end date in YYYY-MM-DD format.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "workingDays": {
+          "type": "array",
+          "description": "ISO weekday numbers (1=Monday through 7=Sunday) considered regular working days.",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "casualLeaveQuota": {
+          "type": "integer",
+          "description": "Yearly Casual Leave (CL) allowance per teacher."
+        },
+        "medicalLeaveQuota": {
+          "type": "integer",
+          "description": "Yearly Medical Leave (ML) allowance per teacher."
+        },
+        "earnedLeaveQuota": {
+          "type": "integer",
+          "description": "Yearly Earned Leave (EL) allowance per teacher."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this is the currently active attendance year."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp in ISO-8601 format.",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp in ISO-8601 format.",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ownerId",
+        "schoolName",
+        "label",
+        "startDate",
+        "endDate",
+        "workingDays",
+        "casualLeaveQuota",
+        "medicalLeaveQuota",
+        "earnedLeaveQuota",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Faculty member whose yearly attendance is tracked in the register.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who owns this teacher record.",
+          "maxLength": 128
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "Institution staff or employee identifier.",
+          "maxLength": 30
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the teacher.",
+          "maxLength": 100
+        },
+        "department": {
+          "type": "string",
+          "description": "Academic department or faculty wing.",
+          "maxLength": 60
+        },
+        "designation": {
+          "type": "string",
+          "description": "Teaching role or designation.",
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional contact email.",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional contact phone number.",
+          "maxLength": 30
+        },
+        "joiningDate": {
+          "type": "string",
+          "description": "Date of joining in YYYY-MM-DD format.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the teacher is currently active on the roll."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp in ISO-8601 format.",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp in ISO-8601 format.",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ownerId",
+        "employeeCode",
+        "fullName",
+        "department",
+        "designation",
+        "email",
+        "phone",
+        "joiningDate",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "Attendance Record",
+      "description": "Daily attendance entry for a teacher within a specific academic year.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who owns this record.",
+          "maxLength": 128
+        },
+        "academicYearId": {
+          "type": "string",
+          "description": "Identifier of the academicYear document.",
+          "maxLength": 128
+        },
+        "teacherId": {
+          "type": "string",
+          "description": "Identifier of the teacher document.",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "description": "Attendance date in YYYY-MM-DD format.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Month prefix in YYYY-MM format for filtering.",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Attendance status code: present, late, half_day, absent, casual_leave, medical_leave, earned_leave, on_duty.",
+          "pattern": "^(present|late|half_day|absent|casual_leave|medical_leave|earned_leave|on_duty)$"
+        },
+        "checkInTime": {
+          "type": "string",
+          "description": "Optional arrival time in HH:mm format.",
+          "maxLength": 10
+        },
+        "checkOutTime": {
+          "type": "string",
+          "description": "Optional departure time in HH:mm format.",
+          "maxLength": 10
+        },
+        "remarks": {
+          "type": "string",
+          "description": "Optional note regarding late arrival, leave reason, or official duty.",
+          "maxLength": 250
+        },
+        "markedBy": {
+          "type": "string",
+          "description": "Display name or email of the admin who recorded or updated the entry.",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp in ISO-8601 format.",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ownerId",
+        "academicYearId",
+        "teacherId",
+        "date",
+        "monthKey",
+        "status",
+        "checkInTime",
+        "checkOutTime",
+        "remarks",
+        "markedBy",
+        "updatedAt"
+      ]
+    },
+    "Holiday": {
+      "title": "Holiday",
+      "description": "Scheduled public holiday, school holiday, or vacation day excluded from working days.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who owns this holiday entry.",
+          "maxLength": 128
+        },
+        "academicYearId": {
+          "type": "string",
+          "description": "Identifier of the academicYear document.",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "description": "Holiday date in YYYY-MM-DD format.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Holiday name or occasion.",
+          "maxLength": 100
+        },
+        "type": {
+          "type": "string",
+          "description": "Holiday category: public, school, or vacation.",
+          "pattern": "^(public|school|vacation)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp in ISO-8601 format.",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ownerId",
+        "academicYearId",
+        "date",
+        "name",
+        "type",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/academicYears/{yearId}": {
+      "schema": "AcademicYear",
+      "description": "Academic year configurations and annual leave quotas owned by an administrator."
+    },
+    "/teachers/{teacherId}": {
+      "schema": "Teacher",
+      "description": "School faculty roster entries owned by an administrator."
+    },
+    "/attendanceRecords/{recordId}": {
+      "schema": "AttendanceRecord",
+      "description": "Daily teacher attendance entries keyed deterministically per teacher, year, and date."
+    },
+    "/holidays/{holidayId}": {
+      "schema": "Holiday",
+      "description": "Academic year holidays excluded from working-day calculations."
+    }
+  }
+}

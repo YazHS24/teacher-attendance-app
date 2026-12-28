@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "768042027341",
+    "project_id": "semiotic-archway-g3zd3",
+    "storage_bucket": "semiotic-archway-g3zd3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:768042027341:android:b19372798a983cf22d4f04",
+        "android_client_info": {
+          "package_name": "com.school.teacher_attendance"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "768042027341-fo62ak15n39kuglpu97hecdke84v7lt4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCl5j-7pc-EOBe8tULksosYZ99aDAI9-Qk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "768042027341-fo62ak15n39kuglpu97hecdke84v7lt4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "768042027341-5fssbbtbu2h7vd0l950mmv8tbmsej20i.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.school.teacherAttendance"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

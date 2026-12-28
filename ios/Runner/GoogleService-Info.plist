@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>768042027341-5fssbbtbu2h7vd0l950mmv8tbmsej20i.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.768042027341-5fssbbtbu2h7vd0l950mmv8tbmsej20i</string>
+	<key>API_KEY</key>
+	<string>AIzaSyC0XixPC8bxPYw7YtppAz7Qq7OX5F50uHE</string>
+	<key>GCM_SENDER_ID</key>
+	<string>768042027341</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.school.teacherAttendance</string>
+	<key>PROJECT_ID</key>
+	<string>semiotic-archway-g3zd3</string>
+	<key>STORAGE_BUCKET</key>
+	<string>semiotic-archway-g3zd3.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false/>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false/>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true/>
+	<key>IS_GCM_ENABLED</key>
+	<true/>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true/>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:768042027341:ios:a25db05ff4b6312a2d4f04</string>
+</dict>
+</plist>

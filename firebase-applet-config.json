@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyCwLQMqiDt4Ub6NWJSK19K-Oe-UfHHzy00",
+  "appId": "1:768042027341:web:1e5fece3f526000e2d4f04",
+  "authDomain": "semiotic-archway-g3zd3.firebaseapp.com",
+  "messagingSenderId": "768042027341",
+  "projectId": "semiotic-archway-g3zd3",
+  "projectNumber": "768042027341",
+  "storageBucket": "semiotic-archway-g3zd3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "teacher-attendance-db"
+}

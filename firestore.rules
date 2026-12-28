@@ -1,0 +1,325 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection academicYears/{yearId}:
+//   ownerId (string, immutable, <= 128), schoolName (string, 1..120), label (string, 1..40),
+//   startDate (string, YYYY-MM-DD), endDate (string, YYYY-MM-DD),
+//   workingDays (list<int>, 1..7 unique items in 1..7), casualLeaveQuota (int, 0..366),
+//   medicalLeaveQuota (int, 0..366), earnedLeaveQuota (int, 0..366),
+//   isActive (bool), createdAt (string, immutable, <= 64), updatedAt (string, <= 64)
+// - Collection teachers/{teacherId}:
+//   ownerId (string, immutable, <= 128), employeeCode (string, 1..30),
+//   fullName (string, 1..100), department (string, 1..60), designation (string, 1..60),
+//   email (string, <= 120), phone (string, <= 30), joiningDate (string, YYYY-MM-DD),
+//   isActive (bool), createdAt (string, immutable, <= 64), updatedAt (string, <= 64)
+// - Collection attendanceRecords/{recordId}:
+//   ownerId (string, immutable, <= 128), academicYearId (string, immutable, <= 128),
+//   teacherId (string, immutable, <= 128), date (string, immutable, YYYY-MM-DD),
+//   monthKey (string, immutable, YYYY-MM matching date[0:7]), status (string enum),
+//   checkInTime (string, <= 10), checkOutTime (string, <= 10), remarks (string, <= 250),
+//   markedBy (string, <= 120), updatedAt (string, <= 64)
+// - Collection holidays/{holidayId}:
+//   ownerId (string, immutable, <= 128), academicYearId (string, immutable, <= 128),
+//   date (string, immutable, YYYY-MM-DD), name (string, 1..100),
+//   type (string enum: public | school | vacation), createdAt (string, immutable, <= 64)
+//
+// Access Matrix:
+// - academicYears/{yearId}: get/list/create/update/delete -> owner only (ownerId == request.auth.uid);
+//   update keeps ownerId and createdAt immutable; create/update enforce strict schema validation.
+// - teachers/{teacherId}: get/list/create/update/delete -> owner only (ownerId == request.auth.uid);
+//   update keeps ownerId and createdAt immutable; create/update enforce strict schema validation.
+// - attendanceRecords/{recordId}: get/list/create/update/delete -> owner only (ownerId == request.auth.uid);
+//   create verifies parent academicYear and teacher exist and belong to request.auth.uid;
+//   update keeps ownerId, academicYearId, teacherId, date, and monthKey immutable.
+// - holidays/{holidayId}: get/list/create/update/delete -> owner only (ownerId == request.auth.uid);
+//   create verifies parent academicYear exists and belongs to request.auth.uid;
+//   update keeps ownerId, academicYearId, date, and createdAt immutable.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isRecordOwner(data) {
+      return isAuthenticated() && data.ownerId == request.auth.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(value, maxLen) {
+      return value is string && value.size() >= 1 && value.size() <= maxLen;
+    }
+
+    function isOptionalString(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+
+    function isIsoDateString(value) {
+      return value is string
+        && value.size() == 10
+        && value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isMonthKeyString(value) {
+      return value is string
+        && value.size() == 7
+        && value.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isValidWorkingDaysList(days) {
+      return days is list
+        && days.size() >= 1
+        && days.size() <= 7
+        && days.toSet().size() == days.size()
+        && days.hasOnly([1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    function isValidLeaveQuota(val) {
+      return val is int && val >= 0 && val <= 366;
+    }
+
+    function isValidAcademicYear(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'schoolName',
+          'label',
+          'startDate',
+          'endDate',
+          'workingDays',
+          'casualLeaveQuota',
+          'medicalLeaveQuota',
+          'earnedLeaveQuota',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'schoolName',
+          'label',
+          'startDate',
+          'endDate',
+          'workingDays',
+          'casualLeaveQuota',
+          'medicalLeaveQuota',
+          'earnedLeaveQuota',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.schoolName, 120)
+        && isNonEmptyString(data.label, 40)
+        && isIsoDateString(data.startDate)
+        && isIsoDateString(data.endDate)
+        && data.endDate >= data.startDate
+        && isValidWorkingDaysList(data.workingDays)
+        && isValidLeaveQuota(data.casualLeaveQuota)
+        && isValidLeaveQuota(data.medicalLeaveQuota)
+        && isValidLeaveQuota(data.earnedLeaveQuota)
+        && data.isActive is bool
+        && isNonEmptyString(data.createdAt, 64)
+        && isNonEmptyString(data.updatedAt, 64);
+    }
+
+    function isValidTeacher(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'employeeCode',
+          'fullName',
+          'department',
+          'designation',
+          'email',
+          'phone',
+          'joiningDate',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'employeeCode',
+          'fullName',
+          'department',
+          'designation',
+          'email',
+          'phone',
+          'joiningDate',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.employeeCode, 30)
+        && isNonEmptyString(data.fullName, 100)
+        && isNonEmptyString(data.department, 60)
+        && isNonEmptyString(data.designation, 60)
+        && isOptionalString(data.email, 120)
+        && isOptionalString(data.phone, 30)
+        && isIsoDateString(data.joiningDate)
+        && data.isActive is bool
+        && isNonEmptyString(data.createdAt, 64)
+        && isNonEmptyString(data.updatedAt, 64);
+    }
+
+    function isValidAttendanceStatus(status) {
+      return status is string && status in [
+        'present',
+        'late',
+        'half_day',
+        'on_duty',
+        'casual_leave',
+        'medical_leave',
+        'earned_leave',
+        'absent'
+      ];
+    }
+
+    function isValidAttendanceRecord(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'academicYearId',
+          'teacherId',
+          'date',
+          'monthKey',
+          'status',
+          'checkInTime',
+          'checkOutTime',
+          'remarks',
+          'markedBy',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'academicYearId',
+          'teacherId',
+          'date',
+          'monthKey',
+          'status',
+          'checkInTime',
+          'checkOutTime',
+          'remarks',
+          'markedBy',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.academicYearId, 128)
+        && isNonEmptyString(data.teacherId, 128)
+        && isIsoDateString(data.date)
+        && isMonthKeyString(data.monthKey)
+        && data.date[0:7] == data.monthKey
+        && isValidAttendanceStatus(data.status)
+        && isOptionalString(data.checkInTime, 10)
+        && isOptionalString(data.checkOutTime, 10)
+        && isOptionalString(data.remarks, 250)
+        && isOptionalString(data.markedBy, 120)
+        && isNonEmptyString(data.updatedAt, 64);
+    }
+
+    function isValidHoliday(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'academicYearId',
+          'date',
+          'name',
+          'type',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'academicYearId',
+          'date',
+          'name',
+          'type',
+          'createdAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.academicYearId, 128)
+        && isIsoDateString(data.date)
+        && isNonEmptyString(data.name, 100)
+        && data.type is string
+        && data.type in ['public', 'school', 'vacation']
+        && isNonEmptyString(data.createdAt, 64);
+    }
+
+    function ownsAcademicYear(yearId) {
+      return exists(/databases/$(database)/documents/academicYears/$(yearId))
+        && get(/databases/$(database)/documents/academicYears/$(yearId)).data.ownerId == request.auth.uid;
+    }
+
+    function ownsTeacher(teacherId) {
+      return exists(/databases/$(database)/documents/teachers/$(teacherId))
+        && get(/databases/$(database)/documents/teachers/$(teacherId)).data.ownerId == request.auth.uid;
+    }
+
+    match /academicYears/{yearId} {
+      allow get: if resource != null && isRecordOwner(resource.data);
+      allow list: if isRecordOwner(resource.data);
+      allow create: if isRecordOwner(request.resource.data)
+        && isValidAcademicYear(request.resource.data);
+      allow update: if resource != null
+        && isRecordOwner(resource.data)
+        && isRecordOwner(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidAcademicYear(request.resource.data);
+      allow delete: if resource != null && isRecordOwner(resource.data);
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if resource != null && isRecordOwner(resource.data);
+      allow list: if isRecordOwner(resource.data);
+      allow create: if isRecordOwner(request.resource.data)
+        && isValidTeacher(request.resource.data);
+      allow update: if resource != null
+        && isRecordOwner(resource.data)
+        && isRecordOwner(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidTeacher(request.resource.data);
+      allow delete: if resource != null && isRecordOwner(resource.data);
+    }
+
+    match /attendanceRecords/{recordId} {
+      allow get: if resource != null && isRecordOwner(resource.data);
+      allow list: if isRecordOwner(resource.data);
+      allow create: if isRecordOwner(request.resource.data)
+        && isValidAttendanceRecord(request.resource.data)
+        && ownsAcademicYear(request.resource.data.academicYearId)
+        && ownsTeacher(request.resource.data.teacherId);
+      allow update: if resource != null
+        && isRecordOwner(resource.data)
+        && isRecordOwner(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'academicYearId', 'teacherId', 'date', 'monthKey'])
+        && isValidAttendanceRecord(request.resource.data);
+      allow delete: if resource != null && isRecordOwner(resource.data);
+    }
+
+    match /holidays/{holidayId} {
+      allow get: if resource != null && isRecordOwner(resource.data);
+      allow list: if isRecordOwner(resource.data);
+      allow create: if isRecordOwner(request.resource.data)
+        && isValidHoliday(request.resource.data)
+        && ownsAcademicYear(request.resource.data.academicYearId);
+      allow update: if resource != null
+        && isRecordOwner(resource.data)
+        && isRecordOwner(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'academicYearId', 'date', 'createdAt'])
+        && isValidHoliday(request.resource.data);
+      allow delete: if resource != null && isRecordOwner(resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
