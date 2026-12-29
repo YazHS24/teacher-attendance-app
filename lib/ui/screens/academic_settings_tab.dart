@@ -218,29 +218,32 @@ class AcademicSettingsTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    '${year.schoolName} · ${year.label}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${year.startDate} to ${year.endDate}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Quotas: CL ${year.casualLeaveQuota} · ML ${year.medicalLeaveQuota} · EL ${year.earnedLeaveQuota} · ${year.workingDays.length} working days/week',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${year.schoolName} · ${year.label}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                              ),
-                            ),
-                            Text(
-                              '${year.startDate} to ${year.endDate}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       if (isSelected)
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -262,11 +265,19 @@ class AcademicSettingsTab extends StatelessWidget {
                         )
                       else
                         TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(0, 34),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           onPressed: () =>
                               controller.makeAcademicYearActive(year),
-                          child: const Text('Switch'),
+                          child: const Text('Switch Active'),
                         ),
+                      const Spacer(),
                       IconButton(
+                        tooltip: 'Edit Academic Year & Quotas',
+                        visualDensity: VisualDensity.compact,
                         onPressed: () => showModalBottomSheet<void>(
                           context: context,
                           isScrollControlled: true,
@@ -277,15 +288,49 @@ class AcademicSettingsTab extends StatelessWidget {
                         ),
                         icon: const Icon(Icons.edit_outlined, size: 19),
                       ),
+                      IconButton(
+                        tooltip: 'Delete Academic Year & Quotas',
+                        visualDensity: VisualDensity.compact,
+                        color: const Color(0xFFDC2626),
+                        onPressed: controller.isSaving
+                            ? null
+                            : () async {
+                                final confirmed =
+                                    await showDeleteConfirmationDialog(
+                                  context: context,
+                                  title: 'Delete Academic Year & Quotas?',
+                                  message:
+                                      'Permanently delete "${year.schoolName} · ${year.label}", its leave quotas (CL ${year.casualLeaveQuota}, ML ${year.medicalLeaveQuota}, EL ${year.earnedLeaveQuota}), holidays, and all attendance records for this year? This action cannot be undone.',
+                                  confirmLabel: 'Delete Year',
+                                );
+                                if (!confirmed || !context.mounted) return;
+                                try {
+                                  await controller.deleteAcademicYear(year);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Deleted academic year ${year.label}.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } catch (err) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Could not delete academic year: $err',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        icon:
+                            const Icon(Icons.delete_outline_rounded, size: 19),
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Quotas: CL ${year.casualLeaveQuota} · ML ${year.medicalLeaveQuota} · EL ${year.earnedLeaveQuota} · ${year.workingDays.length} working days/week',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
                   ),
                 ],
               ),

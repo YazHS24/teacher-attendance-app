@@ -422,6 +422,46 @@ class AttendanceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteAcademicYear(AcademicYear year) async {
+    final user = await ensureSignedIn();
+    if (user == null) return;
+
+    _isSaving = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final wasSelected = _selectedYearId == year.id || activeYear?.id == year.id;
+      final remaining =
+          _academicYears.where((y) => y.id != year.id).toList();
+      await _repository.deleteAcademicYear(user.uid, year.id);
+
+      if (wasSelected) {
+        if (remaining.isNotEmpty) {
+          final nextYear = remaining.first;
+          _selectedYearId = nextYear.id;
+          _subscribeYearStreams(user.uid, nextYear.id);
+          await _repository.setActiveAcademicYear(user.uid, nextYear.id);
+          _clampDatesToYear(nextYear);
+        } else {
+          _recordsSub?.cancel();
+          _holidaysSub?.cancel();
+          _recordsSub = null;
+          _holidaysSub = null;
+          _yearRecords = [];
+          _yearHolidays = [];
+          _selectedYearId = null;
+        }
+      }
+    } catch (err) {
+      _errorMessage = err.toString();
+      rethrow;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> saveTeacher({
     String? existingId,
     required String employeeCode,
@@ -481,6 +521,25 @@ class AttendanceController extends ChangeNotifier {
         updatedAt: DateTime.now().toIso8601String(),
       ),
     );
+  }
+
+  Future<void> deleteTeacher(Teacher teacher) async {
+    final user = await ensureSignedIn();
+    if (user == null) return;
+
+    _isSaving = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _repository.deleteTeacher(user.uid, teacher.id);
+    } catch (err) {
+      _errorMessage = err.toString();
+      rethrow;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
   }
 
   Future<void> markAttendance({

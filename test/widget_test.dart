@@ -173,4 +173,120 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('Deleting a teacher shows confirmation popup and cascades attendance records', (
+    tester,
+  ) async {
+    const user = AuthSessionUser(
+      uid: 'admin-del-teacher',
+      email: 'principal@oakridge.edu',
+      displayName: 'Principal Rao',
+    );
+    final repo = InMemoryAttendanceRepository(initialUser: user);
+    await repo.seedSampleData(user.uid, user.displayName);
+
+    final controller = AttendanceController(repo);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(TeacherAttendanceApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    final targetTeacher =
+        controller.allTeachers.firstWhere((t) => t.fullName == 'Ananya Sharma');
+    expect(
+      controller.yearRecords.any((r) => r.teacherId == targetTeacher.id),
+      isTrue,
+    );
+
+    // Go to Teachers tab and open popup menu for Ananya Sharma
+    await tester.tap(find.text('Teachers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete Teacher'));
+    await tester.pumpAndSettle();
+
+    // Cancel preserves teacher and records
+    expect(find.text('Delete Teacher?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(
+      controller.allTeachers.any((t) => t.id == targetTeacher.id),
+      isTrue,
+    );
+
+    // Confirm permanently deletes teacher and cascades attendance records
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete Teacher'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete Teacher'));
+    await tester.pumpAndSettle();
+
+    expect(
+      controller.allTeachers.any((t) => t.id == targetTeacher.id),
+      isFalse,
+    );
+    expect(
+      controller.yearRecords.any((r) => r.teacherId == targetTeacher.id),
+      isFalse,
+    );
+  });
+
+  testWidgets('Deleting an academic year & quotas shows confirmation popup and switches active year', (
+    tester,
+  ) async {
+    const user = AuthSessionUser(
+      uid: 'admin-del-year',
+      email: 'principal@oakridge.edu',
+      displayName: 'Principal Rao',
+    );
+    final repo = InMemoryAttendanceRepository(initialUser: user);
+    await repo.seedSampleData(user.uid, user.displayName);
+
+    final controller = AttendanceController(repo);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(TeacherAttendanceApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    // Add a second academic year so we verify fallback switching
+    await controller.saveAcademicYear(
+      schoolName: 'Oakridge Senior Secondary School',
+      label: '2025-26',
+      startDate: '2025-04-01',
+      endDate: '2026-03-31',
+      workingDays: const [1, 2, 3, 4, 5],
+      casualLeaveQuota: 10,
+      medicalLeaveQuota: 8,
+      earnedLeaveQuota: 12,
+      setAsActive: false,
+    );
+    await tester.pumpAndSettle();
+    expect(controller.academicYears.length, 2);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    // Tap delete icon on the first (active) academic year card
+    final deleteYearBtn =
+        find.byTooltip('Delete Academic Year & Quotas').first;
+    await tester.tap(deleteYearBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete Academic Year & Quotas?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(controller.academicYears.length, 2);
+
+    await tester.tap(deleteYearBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete Year'));
+    await tester.pumpAndSettle();
+
+    expect(controller.academicYears.length, 1);
+    expect(controller.activeYear?.label, '2025-26');
+    expect(controller.yearRecords, isEmpty);
+    expect(controller.yearHolidays, isEmpty);
+  });
 }

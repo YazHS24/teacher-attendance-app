@@ -5,6 +5,50 @@ import '../../state/attendance_controller.dart';
 import '../../utils/attendance_calculator.dart';
 import 'status_badge.dart';
 
+/// Displays a confirmation popup before permanently deleting an item.
+Future<bool> showDeleteConfirmationDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  String confirmLabel = 'Delete',
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: Color(0xFFDC2626),
+          size: 32,
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 13.5, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      );
+    },
+  );
+  return confirmed ?? false;
+}
+
 class AttendanceDetailSheet extends StatefulWidget {
   const AttendanceDetailSheet({
     super.key,
@@ -534,6 +578,56 @@ class _TeacherFormSheetState extends State<TeacherFormSheet> {
                   label: Text(isEdit ? 'Update Teacher' : 'Save Teacher'),
                 ),
               ),
+              if (isEdit) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFDC2626),
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    ),
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final teacher = widget.existingTeacher!;
+                            final confirmed = await showDeleteConfirmationDialog(
+                              context: context,
+                              title: 'Delete Teacher?',
+                              message:
+                                  'Permanently delete ${teacher.fullName} (${teacher.employeeCode}) and all of their attendance records across every academic year? This action cannot be undone.',
+                              confirmLabel: 'Delete Teacher',
+                            );
+                            if (!confirmed || !context.mounted) return;
+                            setState(() => _saving = true);
+                            try {
+                              await widget.controller.deleteTeacher(teacher);
+                              if (context.mounted) {
+                                Navigator.of(context).pop(true);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Deleted ${teacher.fullName}.'),
+                                  ),
+                                );
+                              }
+                            } catch (err) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content:
+                                        Text('Could not delete teacher: $err'),
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _saving = false);
+                            }
+                          },
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: const Text('Delete Teacher'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -823,9 +917,46 @@ class _AcademicYearFormSheetState extends State<AcademicYearFormSheet> {
                 }).toList(),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Annual Leave Quotas per Teacher',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Annual Leave Quotas per Teacher',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (_clQuota > 0 || _mlQuota > 0 || _elQuota > 0)
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFDC2626),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () async {
+                        final confirmed = await showDeleteConfirmationDialog(
+                          context: context,
+                          title: 'Clear Leave Quotas?',
+                          message:
+                              'Reset Casual Leave (CL), Medical Leave (ML), and Earned Leave (EL) quotas to 0 for this academic year? Tap "Save Academic Year" afterward to apply.',
+                          confirmLabel: 'Clear Quotas',
+                        );
+                        if (confirmed && mounted) {
+                          setState(() {
+                            _clQuota = 0;
+                            _mlQuota = 0;
+                            _elQuota = 0;
+                          });
+                        }
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                      label: const Text(
+                        'Clear Quotas',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               _QuotaStepperRow(
@@ -861,6 +992,59 @@ class _AcademicYearFormSheetState extends State<AcademicYearFormSheet> {
                   label: const Text('Save Academic Year'),
                 ),
               ),
+              if (widget.existingYear != null) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFDC2626),
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    ),
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final year = widget.existingYear!;
+                            final confirmed = await showDeleteConfirmationDialog(
+                              context: context,
+                              title: 'Delete Academic Year & Quotas?',
+                              message:
+                                  'Permanently delete "${year.schoolName} · ${year.label}", its leave quotas (CL ${year.casualLeaveQuota}, ML ${year.medicalLeaveQuota}, EL ${year.earnedLeaveQuota}), holidays, and all attendance records for this year? This action cannot be undone.',
+                              confirmLabel: 'Delete Year',
+                            );
+                            if (!confirmed || !context.mounted) return;
+                            setState(() => _saving = true);
+                            try {
+                              await widget.controller.deleteAcademicYear(year);
+                              if (context.mounted) {
+                                Navigator.of(context).pop(true);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Deleted academic year ${year.label}.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            } catch (err) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Could not delete academic year: $err',
+                                    ),
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _saving = false);
+                            }
+                          },
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: const Text('Delete Year & Quotas'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

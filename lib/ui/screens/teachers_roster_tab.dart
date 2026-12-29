@@ -267,7 +267,7 @@ class _TeacherRosterCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<String>(
-                onSelected: (action) {
+                onSelected: (action) async {
                   if (action == 'edit') {
                     showModalBottomSheet<void>(
                       context: context,
@@ -288,6 +288,33 @@ class _TeacherRosterCard extends StatelessWidget {
                         ),
                       ),
                     );
+                  } else if (action == 'delete') {
+                    final confirmed = await showDeleteConfirmationDialog(
+                      context: context,
+                      title: 'Delete Teacher?',
+                      message:
+                          'Permanently delete ${teacher.fullName} (${teacher.employeeCode}) and all of their attendance records across every academic year? This action cannot be undone.',
+                      confirmLabel: 'Delete Teacher',
+                    );
+                    if (!confirmed || !context.mounted) return;
+                    try {
+                      await controller.deleteTeacher(teacher);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Deleted ${teacher.fullName}.'),
+                          ),
+                        );
+                      }
+                    } catch (err) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Could not delete teacher: $err'),
+                          ),
+                        );
+                      }
+                    }
                   }
                 },
                 itemBuilder: (context) => [
@@ -303,6 +330,27 @@ class _TeacherRosterCard extends StatelessWidget {
                     value: 'archive',
                     child: Text(
                       teacher.isActive ? 'Archive Teacher' : 'Restore Teacher',
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: Color(0xFFDC2626),
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Delete Teacher',
+                          style: TextStyle(
+                            color: Color(0xFFDC2626),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

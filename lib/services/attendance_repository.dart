@@ -52,8 +52,9 @@ abstract class AttendanceRepository {
 
   Future<void> saveAcademicYear(AcademicYear year, {bool setAsActive = false});
   Future<void> setActiveAcademicYear(String ownerId, String yearId);
+  Future<void> deleteAcademicYear(String ownerId, String yearId);
   Future<void> saveTeacher(Teacher teacher);
-  Future<void> deleteTeacher(String teacherId);
+  Future<void> deleteTeacher(String ownerId, String teacherId);
   Future<void> saveAttendanceRecord(AttendanceRecord record);
   Future<void> batchSaveAttendanceRecords(List<AttendanceRecord> records);
   Future<void> deleteAttendanceRecord(String recordId);
@@ -261,6 +262,52 @@ class FirebaseAttendanceRepository implements AttendanceRepository {
     }
   }
 
+  Future<void> _batchDeleteRefs(
+    List<DocumentReference<Map<String, dynamic>>> refs,
+  ) async {
+    const chunkSize = 400;
+    for (var i = 0; i < refs.length; i += chunkSize) {
+      final chunk = refs.sublist(
+        i,
+        (i + chunkSize) > refs.length ? refs.length : i + chunkSize,
+      );
+      final batch = _db.batch();
+      for (final ref in chunk) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
+  }
+
+  @override
+  Future<void> deleteAcademicYear(String ownerId, String yearId) async {
+    try {
+      final recordsSnap = await _db
+          .collection('attendanceRecords')
+          .where('ownerId', isEqualTo: ownerId)
+          .where('academicYearId', isEqualTo: yearId)
+          .get();
+      final holidaysSnap = await _db
+          .collection('holidays')
+          .where('ownerId', isEqualTo: ownerId)
+          .where('academicYearId', isEqualTo: yearId)
+          .get();
+      final refs = <DocumentReference<Map<String, dynamic>>>[
+        ...recordsSnap.docs.map((d) => d.reference),
+        ...holidaysSnap.docs.map((d) => d.reference),
+        _db.collection('academicYears').doc(yearId),
+      ];
+      await _batchDeleteRefs(refs);
+    } catch (err) {
+      throwStructuredFirestoreError(
+        err,
+        OperationType.delete,
+        'academicYears/$yearId',
+        _auth,
+      );
+    }
+  }
+
   @override
   Future<void> saveTeacher(Teacher teacher) async {
     try {
@@ -279,9 +326,18 @@ class FirebaseAttendanceRepository implements AttendanceRepository {
   }
 
   @override
-  Future<void> deleteTeacher(String teacherId) async {
+  Future<void> deleteTeacher(String ownerId, String teacherId) async {
     try {
-      await _db.collection('teachers').doc(teacherId).delete();
+      final recordsSnap = await _db
+          .collection('attendanceRecords')
+          .where('ownerId', isEqualTo: ownerId)
+          .where('teacherId', isEqualTo: teacherId)
+          .get();
+      final refs = <DocumentReference<Map<String, dynamic>>>[
+        ...recordsSnap.docs.map((d) => d.reference),
+        _db.collection('teachers').doc(teacherId),
+      ];
+      await _batchDeleteRefs(refs);
     } catch (err) {
       throwStructuredFirestoreError(
         err,
@@ -620,15 +676,39 @@ class InMemoryAttendanceRepository implements AttendanceRepository {
   }
 
   @override
+  Future<void> deleteAcademicYear(String ownerId, String yearId) async {
+    _years.removeWhere((id, y) => id == yearId && y.ownerId == ownerId);
+    _records.removeWhere(
+      (_, r) => r.ownerId == ownerId && r.academicYearId == yearId,
+    );
+    _holidays.removeWhere(
+      (_, h) => h.ownerId == ownerId && h.academicYearId == yearId,
+    );
+    _emitYears(ownerId);
+    _emitRecords(ownerId, yearId);
+    _emitHolidays(ownerId, yearId);
+  }
+
+  @override
   Future<void> saveTeacher(Teacher teacher) async {
     _teachers[teacher.id] = teacher;
     _emitTeachers(teacher.ownerId);
   }
 
   @override
-  Future<void> deleteTeacher(String teacherId) async {
-    final removed = _teachers.remove(teacherId);
-    if (removed != null) _emitTeachers(removed.ownerId);
+  Future<void> deleteTeacher(String ownerId, String teacherId) async {
+    final affectedYears = _records.values
+        .where((r) => r.ownerId == ownerId && r.teacherId == teacherId)
+        .map((r) => r.academicYearId)
+        .toSet();
+    _teachers.removeWhere((id, t) => id == teacherId && t.ownerId == ownerId);
+    _records.removeWhere(
+      (_, r) => r.ownerId == ownerId && r.teacherId == teacherId,
+    );
+    _emitTeachers(ownerId);
+    for (final yearId in affectedYears) {
+      _emitRecords(ownerId, yearId);
+    }
   }
 
   @override

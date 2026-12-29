@@ -85,6 +85,40 @@ class TeacherYearlyDetailScreen extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.edit_outlined),
               ),
+              IconButton(
+                tooltip: 'Delete Teacher',
+                color: const Color(0xFFDC2626),
+                onPressed: () async {
+                  final confirmed = await showDeleteConfirmationDialog(
+                    context: context,
+                    title: 'Delete Teacher?',
+                    message:
+                        'Permanently delete ${teacher.fullName} (${teacher.employeeCode}) and all of their attendance records across every academic year? This action cannot be undone.',
+                    confirmLabel: 'Delete Teacher',
+                  );
+                  if (!confirmed || !context.mounted) return;
+                  try {
+                    await controller.deleteTeacher(teacher);
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Deleted ${teacher.fullName}.'),
+                        ),
+                      );
+                    }
+                  } catch (err) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Could not delete teacher: $err'),
+                        ),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
             ],
           ),
           body: ListView(
