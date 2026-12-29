@@ -1,0 +1,60 @@
+name: Publish APK Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID containing built APK artifacts"
+        required: true
+        default: "52256044292"
+      tag:
+        description: "Release tag name"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download compiled APKs from build run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p downloaded release_assets
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D downloaded
+          cp downloaded/apk-release-universal/app-release.apk "release_assets/teacher-attendance-${{ inputs.tag }}-universal-release.apk"
+          cp downloaded/apk-release-split/app-arm64-v8a-release.apk "release_assets/teacher-attendance-${{ inputs.tag }}-arm64-v8a-release.apk"
+          cp downloaded/apk-release-split/app-armeabi-v7a-release.apk "release_assets/teacher-attendance-${{ inputs.tag }}-armeabi-v7a-release.apk"
+          cp downloaded/apk-release-split/app-x86_64-release.apk "release_assets/teacher-attendance-${{ inputs.tag }}-x86_64-release.apk"
+          cp downloaded/apk-debug/app-debug.apk "release_assets/teacher-attendance-${{ inputs.tag }}-debug.apk"
+          ls -lh release_assets/
+
+      - name: Create GitHub Release with direct APK assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat <<EOF > release_notes.md
+          Direct Android APK downloads for **Teacher Attendance Register** (compiled from CI run \`${{ inputs.run_id }}\`).
+
+          ### Which APK should I download?
+          - **\`teacher-attendance-${{ inputs.tag }}-arm64-v8a-release.apk\`** (20 MB) — Recommended for most modern 64-bit Android phones.
+          - **\`teacher-attendance-${{ inputs.tag }}-universal-release.apk\`** (53 MB) — Works on any Android phone or tablet.
+          - **\`teacher-attendance-${{ inputs.tag }}-armeabi-v7a-release.apk\`** (17 MB) — Older 32-bit ARM Android devices.
+          - **\`teacher-attendance-${{ inputs.tag }}-x86_64-release.apk\`** (21 MB) — x86_64 tablets and emulators.
+          - **\`teacher-attendance-${{ inputs.tag }}-debug.apk\`** (166 MB) — Debug build.
+          EOF
+          sed -i 's/^          //' release_notes.md
+
+          gh release create "${{ inputs.tag }}" \
+            release_assets/*.apk \
+            -R "${{ github.repository }}" \
+            --target "${{ github.ref_name }}" \
+            --title "Teacher Attendance Register ${{ inputs.tag }}" \
+            --notes-file release_notes.md
