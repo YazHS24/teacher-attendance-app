@@ -14,6 +14,30 @@
       },
       "oauth_client": [
         {
+          "client_id": "768042027341-2j2j2j52c81njktpb6uhps0c1bi2q6u1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.school.teacher_attendance",
+            "certificate_hash": "bca3e3ae138b9c3d1ad8f6ccf2bacf895e47f566"
+          }
+        },
+        {
+          "client_id": "768042027341-4pqmpcv92795fl91kpq6v8tsgcjq818d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.school.teacher_attendance",
+            "certificate_hash": "dfdc02c714e574a68da5574c8ef25ee09aed532c"
+          }
+        },
+        {
+          "client_id": "768042027341-rgoft67hecn0e21qdmou6aoltgp8cctl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.school.teacher_attendance",
+            "certificate_hash": "f3e207660e618d9054f952192e762a430487d97b"
+          }
+        },
+        {
           "client_id": "768042027341-fo62ak15n39kuglpu97hecdke84v7lt4.apps.googleusercontent.com",
           "client_type": 3
         }
