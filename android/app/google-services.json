@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "768042027341-0t7im5h1il841n4mt5gljtcsf5hcvllp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.school.teacher_attendance",
+            "certificate_hash": "aea885bfb30ed45dc2b8e8c5c130ea788d4270c9"
+          }
+        },
+        {
+          "client_id": "768042027341-29ie5h35g366779h24500sth2fdtf064.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.school.teacher_attendance",
+            "certificate_hash": "88ddfc496d82cc7263a29f2888bab2165cd98d53"
+          }
+        },
+        {
           "client_id": "768042027341-2j2j2j52c81njktpb6uhps0c1bi2q6u1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -35,6 +51,14 @@
           "android_info": {
             "package_name": "com.school.teacher_attendance",
             "certificate_hash": "f3e207660e618d9054f952192e762a430487d97b"
+          }
+        },
+        {
+          "client_id": "768042027341-t7ab9bli096hrqbb5cemo83rkitvo9bt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.school.teacher_attendance",
+            "certificate_hash": "0759fc93a5c2f2e0502acff032282d3eb4c8a0af"
           }
         },
         {
